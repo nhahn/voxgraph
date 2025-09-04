@@ -1,11 +1,26 @@
-cmake_minimum_required(VERSION 2.8.3)
+cmake_minimum_required(VERSION 3.5)
 project(voxgraph_msgs)
 
-find_package(catkin_simple REQUIRED)
-catkin_simple(ALL_DEPS_REQUIRED)
+set(CMAKE_CXX_STANDARD 17)
 
-##########
-# EXPORT #
-##########
-cs_install()
-cs_export()
+# find dependencies
+find_package(ament_cmake_auto REQUIRED)
+ament_auto_find_build_dependencies()
+
+# message generation
+rosidl_generate_interfaces(
+    ${PROJECT_NAME}
+        "msg/LoopClosure.msg"
+        "msg/LoopClosureEdge.msg"
+        "msg/LoopClosureEdgeList.msg"
+        "msg/MapSurface.msg"
+    DEPENDENCIES 
+        std_msgs 
+        geometry_msgs
+        sensor_msgs
+        cblox_msgs
+)
+
+ament_export_dependencies(rosidl_default_runtime)
+
+ament_package()

@@ -1,13 +1,12 @@
-#ifndef VOXGRAPH_FRONTEND_SUBMAP_COLLECTION_VOXGRAPH_SUBMAP_H_
-#define VOXGRAPH_FRONTEND_SUBMAP_COLLECTION_VOXGRAPH_SUBMAP_H_
+#pragma once
 
 #include <map>
 #include <memory>
 #include <vector>
-
+#include <rclcpp/rclcpp.hpp>
 #include <cblox/core/tsdf_esdf_submap.h>
-#include <ros/ros.h>
 
+#include "voxgraph/common.h"
 #include "voxgraph/frontend/submap_collection/bounding_box.h"
 #include "voxgraph/frontend/submap_collection/registration_point.h"
 #include "voxgraph/frontend/submap_collection/weighted_sampler.h"
@@ -20,7 +19,7 @@ class VoxgraphSubmap : public cblox::TsdfEsdfSubmap {
   typedef std::shared_ptr<VoxgraphSubmap> Ptr;
   typedef std::shared_ptr<const VoxgraphSubmap> ConstPtr;
   // TODO(victorr): Use Eigen aligned map
-  typedef std::map<ros::Time, voxblox::Transformation> PoseHistoryMap;
+  typedef std::map<rclcpp::Time, voxblox::Transformation> PoseHistoryMap;
 
   struct Config : cblox::TsdfEsdfSubmap::Config {
     struct RegistrationFilter {
@@ -34,6 +33,14 @@ class VoxgraphSubmap : public cblox::TsdfEsdfSubmap {
                  const cblox::SubmapID& submap_id, const Config& config,
                  const voxblox::EsdfIntegrator::Config& esdf_integrator_config =
                      voxblox::EsdfIntegrator::Config());
+    // Copy constructor
+  // NOTE: Copying the TSDF and ESDF layers is delegated to the
+  //       TsdfEsdfSubmap copy constructor
+  VoxgraphSubmap(const VoxgraphSubmap& rhs) = default;
+  // Move constructor
+  // NOTE: Moving the TSDF and ESDF layers is delegated to the
+  //       TsdfEsdfSubmap move constructor
+  VoxgraphSubmap(VoxgraphSubmap&& rhs) = default;
 
   // Create a VoxgraphSubmap based on a COPY of a TsdfLayer
   VoxgraphSubmap(const voxblox::Transformation& T_M_S,
@@ -47,13 +54,18 @@ class VoxgraphSubmap : public cblox::TsdfEsdfSubmap {
   void setRegistrationFilterConfig(
       const Config::RegistrationFilter& registration_filter_config);
 
-  const ros::Time getStartTime() const;
-  const ros::Time getEndTime() const;
+  unsigned int getRobotID() const { return robot_id_; }
+  void setRobotName(unsigned int id) {
+    robot_id_ = id;
+  }
 
-  void addPoseToHistory(const ros::Time& timestamp,
+  const rclcpp::Time getStartTime() const;
+  const rclcpp::Time getEndTime() const;
+
+  void addPoseToHistory(const rclcpp::Time& timestamp,
                         const voxblox::Transformation& T_submap_base);
   const PoseHistoryMap& getPoseHistory() const { return pose_history_; }
-  bool lookupPoseByTime(const ros::Time& timestamp,
+  bool lookupPoseByTime(const rclcpp::Time& timestamp,
                         voxblox::Transformation* T_submap_robot) const;
 
   // Indicate that the submap is finished and generate all cached members
@@ -72,18 +84,27 @@ class VoxgraphSubmap : public cblox::TsdfEsdfSubmap {
   bool overlapsWith(const VoxgraphSubmap& other_submap) const;
   const BoundingBox getSubmapFrameSurfaceObb() const;
   const BoundingBox getSubmapFrameSubmapObb() const;
-  const BoundingBox getMissionFrameSurfaceAabb() const;
-  const BoundingBox getMissionFrameSubmapAabb() const;
-  const BoxCornerMatrix getMissionFrameSurfaceObbCorners() const;
-  const BoxCornerMatrix getMissionFrameSubmapObbCorners() const;
-  const BoxCornerMatrix getMissionFrameSurfaceAabbCorners() const;
-  const BoxCornerMatrix getMissionFrameSubmapAabbCorners() const;
+  const BoundingBox getOdomFrameSurfaceAabb() const;
+  const BoundingBox getOdomFrameSubmapAabb() const;
+  const BoxCornerMatrix getOdomFrameSurfaceObbCorners() const;
+  const BoxCornerMatrix getOdomFrameSubmapObbCorners() const;
+  const BoxCornerMatrix getOdomFrameSurfaceAabbCorners() const;
+  const BoxCornerMatrix getOdomFrameSubmapAabbCorners() const;
 
   // Load a submap from stream.
   // Note: Returns a nullptr if load is unsuccessful.
   static VoxgraphSubmap::Ptr LoadFromStream(const Config& config,
                                             std::istream* proto_file_ptr,
                                             uint64_t* tmp_byte_offset_ptr);
+
+  const voxblox::TsdfVoxel* getTsdfVoxelPtrByLocalCoordinates(
+      const Transformation::Position& t_S_point) const {
+    return tsdf_map_->getTsdfLayer().getVoxelPtrByCoordinates(t_S_point);
+  }
+  const voxblox::EsdfVoxel* getEsdfVoxelPtrByLocalCoordinates(
+      const Transformation::Position& t_S_point) const {
+    return esdf_map_->getEsdfLayer().getVoxelPtrByCoordinates(t_S_point);
+  }
 
  private:
   typedef Eigen::Matrix<voxblox::FloatingPoint, 4, 8> HomogBoxCornerMatrix;
@@ -96,6 +117,7 @@ class VoxgraphSubmap : public cblox::TsdfEsdfSubmap {
   using Interpolator = voxblox::Interpolator<voxblox::TsdfVoxel>;
 
   Config config_;
+  unsigned int robot_id_;
 
   // Track whether this submap has been declared finished
   // and all cached values have been generated
@@ -119,5 +141,3 @@ class VoxgraphSubmap : public cblox::TsdfEsdfSubmap {
   PoseHistoryMap pose_history_;
 };
 }  // namespace voxgraph
-
-#endif  // VOXGRAPH_FRONTEND_SUBMAP_COLLECTION_VOXGRAPH_SUBMAP_H_

@@ -1,4 +1,4 @@
-time from_timestamp
-time to_timestamp
+builtin_interfaces/Time from_timestamp
+builtin_interfaces/Time to_timestamp
 geometry_msgs/Transform transform
 float64[36] information

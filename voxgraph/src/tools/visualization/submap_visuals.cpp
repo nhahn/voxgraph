@@ -5,47 +5,45 @@
 #include <utility>
 
 #include <cblox/mesh/submap_mesher.h>
-#include <eigen_conversions/eigen_msg.h>
 #include <voxblox/io/mesh_ply.h>
 #include <voxblox_ros/mesh_vis.h>
 #include <voxblox_ros/ptcloud_vis.h>
+#include <minkindr_conversions/kindr_msg.h>
 
 namespace voxgraph {
 SubmapVisuals::SubmapVisuals(VoxgraphSubmap::Config submap_config,
                              voxblox::MeshIntegratorConfig mesh_config)
-    : mesh_config_(std::move(mesh_config)), mesh_opacity_(1.0) {
+    : mesh_config_(mesh_config), mesh_opacity_(1.0) {
   // Meshing params from ROS params server
   // NOTE(alexmillane): The separated mesher *requires* color, so this is
   //                    hard-coded.
-  combined_submap_mesher_.reset(
-      new cblox::SubmapMesher(std::move(submap_config), mesh_config_));
+  combined_submap_mesher_ = std::make_unique<cblox::SubmapMesher>(submap_config, mesh_config_);
   mesh_config_.use_color = true;
-  separated_submap_mesher_.reset(
-      new cblox::SubmapMesher(std::move(submap_config), mesh_config_));
+  separated_submap_mesher_ = std::make_unique<cblox::SubmapMesher>(submap_config, mesh_config_);
 }
 
 void SubmapVisuals::publishMesh(const voxblox::MeshLayer::Ptr& mesh_layer_ptr,
                                 const std::string& submap_frame,
-                                const ros::Publisher& publisher,
+                                rclcpp::Publisher<visualization_msgs::msg::Marker>::SharedPtr publisher,
                                 const voxblox::ColorMode& color_mode) const {
   // Create a marker containing the mesh
-  visualization_msgs::Marker marker;
-  voxblox::fillMarkerWithMesh(mesh_layer_ptr, color_mode, &marker);
-  marker.header.frame_id = submap_frame;
+  auto marker = std::make_unique<visualization_msgs::msg::Marker>();
+  voxblox::fillMarkerWithMesh(mesh_layer_ptr, color_mode, marker.get());
+  marker->header.frame_id = submap_frame;
   // Adapt mesh opacity
-  marker.color.a = mesh_opacity_;
-  for (std_msgs::ColorRGBA& color : marker.colors) {
+  marker->color.a = mesh_opacity_;
+  for (std_msgs::msg::ColorRGBA& color : marker->colors) {
     color.a = mesh_opacity_;
   }
   // Update the marker's transform each time its TF frame is updated:
-  marker.frame_locked = true;
-  publisher.publish(marker);
+  marker->frame_locked = true;
+  publisher->publish(std::move(marker));
 }
 
 void SubmapVisuals::publishMesh(
     const cblox::SubmapCollection<VoxgraphSubmap>& submap_collection,
     const cblox::SubmapID& submap_id, const voxblox::Color& submap_color,
-    const std::string& submap_frame, const ros::Publisher& publisher) const {
+    const std::string& submap_frame, rclcpp::Publisher<visualization_msgs::msg::Marker>::SharedPtr publisher) const {
   // Get a pointer to the submap
   VoxgraphSubmap::ConstPtr submap_ptr =
       submap_collection.getSubmapConstPtr(submap_id);
@@ -67,7 +65,7 @@ void SubmapVisuals::publishMesh(
 
 void SubmapVisuals::publishSeparatedMesh(
     const cblox::SubmapCollection<VoxgraphSubmap>& submap_collection,
-    const std::string& mission_frame, const ros::Publisher& publisher) {
+    const std::string& mission_frame, rclcpp::Publisher<visualization_msgs::msg::Marker>::SharedPtr publisher) {
   auto mesh_layer_ptr =
       std::make_shared<cblox::MeshLayer>(submap_collection.block_size());
   separated_submap_mesher_->generateSeparatedMesh(submap_collection,
@@ -77,7 +75,7 @@ void SubmapVisuals::publishSeparatedMesh(
 
 void SubmapVisuals::publishCombinedMesh(
     const cblox::SubmapCollection<VoxgraphSubmap>& submap_collection,
-    const std::string& mission_frame, const ros::Publisher& publisher) {
+    const std::string& mission_frame, rclcpp::Publisher<visualization_msgs::msg::Marker>::SharedPtr publisher) {
   auto mesh_layer_ptr =
       std::make_shared<cblox::MeshLayer>(submap_collection.block_size());
   combined_submap_mesher_->generateCombinedMesh(submap_collection,
@@ -110,15 +108,15 @@ void SubmapVisuals::publishBox(const BoxCornerMatrix& box_corner_matrix,
                                const voxblox::Color& box_color,
                                const std::string& frame_id,
                                const std::string& name_space,
-                               const ros::Publisher& publisher) const {
+                               rclcpp::Publisher<visualization_msgs::msg::Marker>::SharedPtr publisher) const {
   // Create and configure the marker
-  visualization_msgs::Marker marker;
+  visualization_msgs::msg::Marker marker;
   marker.header.frame_id = frame_id;
-  marker.header.stamp = ros::Time();
+  marker.header.stamp = rclcpp::Time();
   marker.ns = name_space;
   marker.id = 0;
-  marker.type = visualization_msgs::Marker::LINE_LIST;
-  marker.action = visualization_msgs::Marker::ADD;
+  marker.type = visualization_msgs::msg::Marker::LINE_LIST;
+  marker.action = visualization_msgs::msg::Marker::ADD;
   marker.pose.orientation.w = 1.0;  // Set to unit quaternion
   marker.scale.x = 0.1;
   voxblox::colorVoxbloxToMsg(box_color, &marker.color);
@@ -134,30 +132,31 @@ void SubmapVisuals::publishBox(const BoxCornerMatrix& box_corner_matrix,
       // Hamming distance between both endpoint indices is 1
       if ((endpoint_a_idx ^ endpoint_b_idx).count() == 1) {
         // Add the edge's endpoints to the marker's line list
-        geometry_msgs::Point point_msg;
-        tf::pointEigenToMsg(box_corner_matrix.col(i).cast<double>(), point_msg);
+        geometry_msgs::msg::Point point_msg;
+        eigen_conversions::pointEigenToMsg(box_corner_matrix.col(i).cast<double>(), point_msg);
         marker.points.push_back(point_msg);
-        tf::pointEigenToMsg(box_corner_matrix.col(j).cast<double>(), point_msg);
+        eigen_conversions::pointEigenToMsg(box_corner_matrix.col(j).cast<double>(), point_msg);
         marker.points.push_back(point_msg);
       }
     }
   }
 
   // Publish the visualization
-  publisher.publish(marker);
+  publisher->publish(marker);
 }
 
 void SubmapVisuals::publishPoseHistory(
     const VoxgraphSubmapCollection& submap_collection,
-    const std::string& mission_frame, const ros::Publisher& publisher) const {
+    const std::string& mission_frame, const rclcpp::Time& stamp,
+    rclcpp::Publisher<nav_msgs::msg::Path>::SharedPtr publisher) const {
   // Create the pose history message
-  nav_msgs::Path pose_history_msg;
-  pose_history_msg.header.stamp = ros::Time::now();
+  nav_msgs::msg::Path pose_history_msg;
+  pose_history_msg.header.stamp = stamp;
   pose_history_msg.header.frame_id = mission_frame;
   pose_history_msg.poses = submap_collection.getPoseHistory();
 
   // Publish the message
-  publisher.publish(pose_history_msg);
+  publisher->publish(pose_history_msg);
 }
 
 // TODO(victorr): Implement TSDF visualization

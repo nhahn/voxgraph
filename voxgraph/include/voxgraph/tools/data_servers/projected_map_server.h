@@ -1,7 +1,8 @@
-#ifndef VOXGRAPH_TOOLS_DATA_SERVERS_PROJECTED_MAP_SERVER_H_
-#define VOXGRAPH_TOOLS_DATA_SERVERS_PROJECTED_MAP_SERVER_H_
+#pragma once
 
-#include <cblox_msgs/MapHeader.h>
+#include <cblox_msgs/msg/map_header.hpp>
+#include <cblox_msgs/msg/map_layer.hpp>
+#include <sensor_msgs/msg/point_cloud2.hpp>
 
 #include "voxgraph/common.h"
 #include "voxgraph/frontend/submap_collection/voxgraph_submap_collection.h"
@@ -9,11 +10,11 @@
 namespace voxgraph {
 class ProjectedMapServer {
  public:
-  explicit ProjectedMapServer(ros::NodeHandle nh_private);
+  explicit ProjectedMapServer(rclcpp::Node * node);
 
   // Publish the map using this map server instance's ros publisher member
   void publishProjectedMap(const VoxgraphSubmapCollection& submap_collection,
-                           const ros::Time& timestamp);
+                           const rclcpp::Time& timestamp, const std::string& frame);
 
   // "Bring your own publisher" method
   // NOTE: This method is provided s.t. it can be called using publishers to
@@ -21,17 +22,23 @@ class ProjectedMapServer {
   //       It is therefore static.
   static void publishProjectedMap(
       const VoxgraphSubmapCollection& submap_collection,
-      const ros::Time& timestamp,
-      const ros::Publisher& projected_map_publisher);
+      const rclcpp::Time& timestamp, const std::string& frame,
+      rclcpp::Publisher<cblox_msgs::msg::MapLayer>::SharedPtr projected_map_publisher);
+
+ static void publishProjectedPC(
+      const VoxgraphSubmapCollection& submap_collection,
+      const rclcpp::Time& timestamp, const std::string& frame,
+      rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr projected_pc_publisher);
 
  private:
-  ros::Publisher projected_tsdf_map_pub_;
+  rclcpp::Publisher<cblox_msgs::msg::MapLayer>::SharedPtr projected_tsdf_map_pub_;
+  rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr
+      projected_pointcloud_pub_;
 
   // Convenience methods to generate the message and submap headers
-  static std_msgs::Header generateHeaderMsg(const ros::Time& timestamp);
-  static cblox_msgs::MapHeader generateMapHeaderMsg(
-      const VoxgraphSubmapCollection& submap_collection);
+  static std_msgs::msg::Header generateHeaderMsg(const rclcpp::Time& timestamp, const std::string& frame);
+  static cblox_msgs::msg::MapHeader generateMapHeaderMsg(
+      const VoxgraphSubmapCollection& submap_collection,
+      const std::string& frame);
 };
 }  // namespace voxgraph
-
-#endif  // VOXGRAPH_TOOLS_DATA_SERVERS_PROJECTED_MAP_SERVER_H_

@@ -1,9 +1,8 @@
-#ifndef VOXGRAPH_FRONTEND_FRAME_NAMES_H_
-#define VOXGRAPH_FRONTEND_FRAME_NAMES_H_
+#pragma once
 
 #include <string>
 
-#include <ros/ros.h>
+#include <rclcpp/rclcpp.hpp>
 
 namespace voxgraph {
 struct FrameNames {
@@ -23,6 +22,7 @@ struct FrameNames {
   //           to the base_link frame
 
   // Input frame names
+  std::string tf_prefix = "";
   std::string input_odom_frame = "odom";
   std::string input_base_link_frame = "base_link";
   // NOTE: When 'use_tf_transforms' is set to True, the sensor_frame must also
@@ -30,38 +30,29 @@ struct FrameNames {
   //       given in the header.frame_id field of the PointCloud2 msgs.
 
   // Output frame names
-  std::string output_mission_frame = "voxgraph_mission";
-  std::string output_odom_frame = "voxgraph_odom";
-  std::string output_active_submap_frame = "voxgraph_active_submap";
-  std::string output_base_link_frame = "voxgraph_base_link";
+  std::string output_odom_frame = "local_map";
+  std::string output_active_submap_frame = "active_submap";
   std::string output_sensor_frame = "voxgraph_sensor";
 
   // Static method to parse ROS params
-  static FrameNames fromRosParams(const ros::NodeHandle& node_handle) {
+  static FrameNames fromRosParams(rclcpp::Node * node) {
+
     FrameNames frame_names;
     // Inputs
-    node_handle.param("input_odom_frame", frame_names.input_odom_frame,
-                      frame_names.input_odom_frame);
-    node_handle.param("input_base_link_frame",
-                      frame_names.input_base_link_frame,
-                      frame_names.input_base_link_frame);
+    node->get_parameter("tf_prefix", frame_names.tf_prefix);
+    node->get_parameter("frontend.odom_frame", frame_names.input_odom_frame);
+    node->get_parameter("frontend.base_frame", frame_names.input_base_link_frame);
 
-    // Outputs
-    node_handle.param("output_mission_frame", frame_names.output_mission_frame,
-                      frame_names.output_mission_frame);
-    node_handle.param("output_odom_frame", frame_names.output_odom_frame,
-                      frame_names.output_odom_frame);
-    node_handle.param("output_active_submap_frame",
-                      frame_names.output_active_submap_frame,
-                      frame_names.output_active_submap_frame);
-    node_handle.param("output_base_link_frame",
-                      frame_names.output_base_link_frame,
-                      frame_names.output_base_link_frame);
-    node_handle.param("output_sensor_frame", frame_names.output_sensor_frame,
-                      frame_names.output_sensor_frame);
+    frame_names.output_odom_frame = frame_names.tf_prefix + frame_names.output_odom_frame;
+    frame_names.output_active_submap_frame = frame_names.tf_prefix + frame_names.output_active_submap_frame;
+
+    frame_names.input_odom_frame = node->declare_parameter("voxblox.input_odom_frame", frame_names.input_odom_frame);
+    frame_names.input_base_link_frame = node->declare_parameter("voxblox.input_base_link_frame", frame_names.input_base_link_frame);
+    //Outputs
+    frame_names.output_odom_frame = node->declare_parameter("voxblox.output_odom_frame", frame_names.output_odom_frame);
+    frame_names.output_active_submap_frame = node->declare_parameter("voxblox.output_active_submap_frame", frame_names.output_active_submap_frame);
+    RCLCPP_DEBUG(node->get_logger(), "configured frame names");
     return frame_names;
   }
 };
 }  // namespace voxgraph
-
-#endif  // VOXGRAPH_FRONTEND_FRAME_NAMES_H_

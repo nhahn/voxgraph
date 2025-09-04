@@ -1,19 +1,18 @@
-#ifndef VOXGRAPH_TOOLS_ROS_PARAMS_H_
-#define VOXGRAPH_TOOLS_ROS_PARAMS_H_
+#pragma once
 
-#include <ros/node_handle.h>
-#include <voxblox_ros/ros_params.h>
+#include <rclcpp/rclcpp.hpp>
+#include <voxblox_ros/ros_parameters.hpp>
 
 #include "voxgraph/frontend/submap_collection/voxgraph_submap.h"
 
 namespace voxgraph {
 inline VoxgraphSubmap::Config getVoxgraphSubmapConfigFromRosParams(
-    const ros::NodeHandle& nh_private) {
+    rclcpp::Node * node) {
   // Getting the tsdf map params from ROS.
   const voxblox::TsdfMap::Config tsdf_map_config =
-      voxblox::getTsdfMapConfigFromRosParam(nh_private);
+      voxblox::getTsdfMapConfigFromRosParam(node);
   const voxblox::EsdfMap::Config esdf_map_config =
-      voxblox::getEsdfMapConfigFromRosParam(nh_private);
+      voxblox::getEsdfMapConfigFromRosParam(node);
 
   // Copying over the members
   // Note(alexmillane): This is very prone to failure down the line.
@@ -30,5 +29,3 @@ inline VoxgraphSubmap::Config getVoxgraphSubmapConfigFromRosParams(
   return config;
 }
 }  // namespace voxgraph
-
-#endif  // VOXGRAPH_TOOLS_ROS_PARAMS_H_

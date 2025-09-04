@@ -1,12 +1,9 @@
-#ifndef VOXGRAPH_TOOLS_IO_H_
-#define VOXGRAPH_TOOLS_IO_H_
+#pragma once
 
 #include <fstream>
 #include <iostream>
 #include <string>
 #include <vector>
-
-#include <rosbag/bag.h>
 
 #include "voxgraph/frontend/submap_collection/voxgraph_submap_collection.h"
 
@@ -16,13 +13,13 @@ bool savePoseHistoryToFile(
     const std::string& filepath,
     const VoxgraphSubmapCollection::PoseStampedVector& pose_history) {
   // Write the pose history to a rosbag
-  rosbag::Bag bag;
-  bag.open(filepath, rosbag::bagmode::Write);
-  for (const geometry_msgs::PoseStamped& pose_stamped : pose_history) {
-    bag.write("pose_history", pose_stamped.header.stamp, pose_stamped);
+  std::ofstream os;
+  os.open(filepath, std::ios::out | std::ios::trunc);
+  for (const geometry_msgs::msg::PoseStamped& pose_stamped : pose_history) {
+    os << pose_stamped.header.stamp.sec << pose_stamped.pose.orientation.x;
   }
-  bag.close();
-  return true;  // Zero error checking here!
+  os.close();
+  return true;
 }
 
 template <typename T>
@@ -37,5 +34,3 @@ bool saveVectorToFile(const std::string& filepath, const std::vector<T> vec) {
 }
 }  // namespace io
 }  // namespace voxgraph
-
-#endif  // VOXGRAPH_TOOLS_IO_H_

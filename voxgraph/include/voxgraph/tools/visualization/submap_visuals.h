@@ -1,5 +1,4 @@
-#ifndef VOXGRAPH_TOOLS_VISUALIZATION_SUBMAP_VISUALS_H_
-#define VOXGRAPH_TOOLS_VISUALIZATION_SUBMAP_VISUALS_H_
+#pragma once
 
 #include <memory>
 #include <string>
@@ -8,8 +7,8 @@
 #include <cblox/mesh/submap_mesher.h>
 #include <minkindr_conversions/kindr_msg.h>
 #include <minkindr_conversions/kindr_tf.h>
-#include <nav_msgs/Path.h>
-#include <ros/ros.h>
+#include <nav_msgs/msg/path.hpp>
+#include <rclcpp/rclcpp.hpp>
 #include <voxblox_ros/mesh_vis.h>
 
 #include "voxgraph/frontend/submap_collection/voxgraph_submap_collection.h"
@@ -24,22 +23,22 @@ class SubmapVisuals {
 
   void publishMesh(const voxblox::MeshLayer::Ptr& mesh_layer_ptr,
                    const std::string& submap_frame,
-                   const ros::Publisher& publisher,
+                   rclcpp::Publisher<visualization_msgs::msg::Marker>::SharedPtr publisher,
                    const voxblox::ColorMode& color_mode =
                        voxblox::ColorMode::kLambertColor) const;
 
   void publishMesh(
       const cblox::SubmapCollection<VoxgraphSubmap>& submap_collection,
       const cblox::SubmapID& submap_id, const voxblox::Color& submap_color,
-      const std::string& submap_frame, const ros::Publisher& publisher) const;
+      const std::string& submap_frame, rclcpp::Publisher<visualization_msgs::msg::Marker>::SharedPtr publisher) const;
 
   void publishSeparatedMesh(
       const cblox::SubmapCollection<VoxgraphSubmap>& submap_collection,
-      const std::string& mission_frame, const ros::Publisher& publisher);
+      const std::string& mission_frame, rclcpp::Publisher<visualization_msgs::msg::Marker>::SharedPtr publisher);
 
   void publishCombinedMesh(
       const cblox::SubmapCollection<VoxgraphSubmap>& submap_collection,
-      const std::string& mission_frame, const ros::Publisher& publisher);
+      const std::string& mission_frame, rclcpp::Publisher<visualization_msgs::msg::Marker>::SharedPtr publisher);
 
   void saveSeparatedMesh(
       const std::string& filepath,
@@ -52,11 +51,11 @@ class SubmapVisuals {
   void publishBox(const BoxCornerMatrix& box_corner_matrix,
                   const voxblox::Color& box_color, const std::string& frame_id,
                   const std::string& name_space,
-                  const ros::Publisher& publisher) const;
+                  rclcpp::Publisher<visualization_msgs::msg::Marker>::SharedPtr publisher) const;
 
   void publishPoseHistory(const VoxgraphSubmapCollection& submap_collection,
-                          const std::string& mission_frame,
-                          const ros::Publisher& publisher) const;
+                          const std::string& mission_frame, const rclcpp::Time& stamp,
+                          rclcpp::Publisher<nav_msgs::msg::Path>::SharedPtr publisher) const;
 
  private:
   voxblox::MeshIntegratorConfig mesh_config_;
@@ -66,5 +65,3 @@ class SubmapVisuals {
   float mesh_opacity_;
 };
 }  // namespace voxgraph
-
-#endif  // VOXGRAPH_TOOLS_VISUALIZATION_SUBMAP_VISUALS_H_

@@ -1,5 +1,5 @@
 <?xml version="1.0"?>
-<package format="2">
+<package format="3">
   <name>voxgraph</name>
   <version>1.0.0</version>
   <description>Pose graph optimization of voxblox submaps</description>
@@ -9,20 +9,21 @@
   <author>Victor Reijgwart</author>
 
   <license>ASL 2.0</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <buildtool_depend>ament_cmake_auto</buildtool_depend>
+  <depend>rosidl_default_generators</depend>
+  <depend>minkindr</depend>
 
-  <buildtool_depend>catkin</buildtool_depend>
-  <buildtool_depend>catkin_simple</buildtool_depend>
-
-  <depend>roscpp</depend>
+  <depend>eigen3_cmake_module</depend>
+  <depend>eigen</depend>
+  
   <depend>voxblox</depend>
   <depend>voxblox_ros</depend>
   <depend>cblox</depend>
   <depend>cblox_ros</depend>
-  <depend>ceres_catkin</depend>
-  <depend>eigen_catkin</depend>
+  <depend>voxgraph_msgs</depend>
 
   <depend>voxblox_msgs</depend>
   <depend>cblox_msgs</depend>
-  <depend>voxgraph_msgs</depend>
 </package>
 

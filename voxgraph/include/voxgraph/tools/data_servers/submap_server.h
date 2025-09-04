@@ -1,35 +1,37 @@
-#ifndef VOXGRAPH_TOOLS_DATA_SERVERS_SUBMAP_SERVER_H_
-#define VOXGRAPH_TOOLS_DATA_SERVERS_SUBMAP_SERVER_H_
+#pragma once
 
 #include <string>
 
-#include <cblox_msgs/MapHeader.h>
-#include <std_msgs/Header.h>
+#include <cblox_msgs/msg/map_header.hpp>
+#include <std_msgs/msg/header.hpp>
 
 #include "voxgraph/common.h"
 #include "voxgraph/frontend/frame_names.h"
 #include "voxgraph/frontend/submap_collection/voxgraph_submap.h"
 #include "voxgraph/frontend/submap_collection/voxgraph_submap_collection.h"
+#include <cblox_msgs/msg/map_layer.hpp>
+#include <cblox_msgs/msg/map_pose_updates.hpp>
+#include "voxgraph_msgs/msg/map_surface.hpp"
 
 namespace voxgraph {
 class SubmapServer {
  public:
-  explicit SubmapServer(ros::NodeHandle nh_private);
+  explicit SubmapServer(rclcpp::Node * node, FrameNames frame_names);
 
   // Publish maps using the publishers that are members of this server instance
-  void publishSubmap(const VoxgraphSubmap& submap, const ros::Time& timestamp);
+  void publishSubmap(const VoxgraphSubmap& submap, const rclcpp::Time& timestamp);
   void publishSubmapTsdf(const VoxgraphSubmap& submap,
-                         const ros::Time& timestamp);
+                         const rclcpp::Time& timestamp);
   void publishSubmapTsdfAndEsdf(const VoxgraphSubmap& submap,
-                                const ros::Time& timestamp);
+                                const rclcpp::Time& timestamp);
   void publishSubmapSurfacePointcloud(const VoxgraphSubmap& submap,
-                                      const ros::Time& timestamp);
+                                      const rclcpp::Time& timestamp);
   void publishSubmapPoses(
       const VoxgraphSubmapCollection::Ptr& submap_collection_ptr,
-      const ros::Time& timestamp);
+      const rclcpp::Time& timestamp);
   void publishActiveSubmap(
       const VoxgraphSubmapCollection::Ptr& submap_collection_ptr,
-      const ros::Time& current_timestamp);
+      const rclcpp::Time& current_timestamp);
 
   // "Bring your own publisher" methods
   // NOTE: These methods are provided s.t. they can be called using publishers
@@ -37,25 +39,25 @@ class SubmapServer {
   //       They are therefore static.
   static void publishSubmapTsdf(const VoxgraphSubmap& submap,
                                 const std::string& frame_id,
-                                const ros::Time& timestamp,
-                                const ros::Publisher& submap_tsdf_publisher);
+                                const rclcpp::Time& timestamp,
+                                rclcpp::Publisher<cblox_msgs::msg::MapLayer>::SharedPtr submap_tsdf_publisher);
   static void publishSubmapTsdfAndEsdf(
       const VoxgraphSubmap& submap, const std::string& frame_id,
-      const ros::Time& timestamp, const ros::Publisher& submap_esdf_publisher);
+      const rclcpp::Time& timestamp, rclcpp::Publisher<cblox_msgs::msg::MapLayer>::SharedPtr submap_esdf_publisher);
   static void publishSubmapSurfacePointcloud(
       const VoxgraphSubmap& submap, const std::string& frame_id,
-      const ros::Time& timestamp,
-      const ros::Publisher& submap_surface_pointcloud_publisher);
+      const rclcpp::Time& timestamp,
+      rclcpp::Publisher<voxgraph_msgs::msg::MapSurface>::SharedPtr submap_surface_pointcloud_publisher);
   static void publishSubmapPoses(
       const VoxgraphSubmapCollection::Ptr& submap_collection_ptr,
-      const std::string& frame_id, const ros::Time& timestamp,
-      const ros::Publisher& submap_poses_publisher);
+      const std::string& frame_id, const rclcpp::Time& timestamp,
+      rclcpp::Publisher<cblox_msgs::msg::MapPoseUpdates>::SharedPtr submap_poses_publisher);
 
  private:
-  ros::Publisher submap_tsdf_pub_;
-  ros::Publisher submap_esdf_pub_;
-  ros::Publisher submap_surface_pointcloud_pub_;
-  ros::Publisher submap_poses_pub_;
+  rclcpp::Publisher<cblox_msgs::msg::MapLayer>::SharedPtr submap_tsdf_pub_;
+  rclcpp::Publisher<cblox_msgs::msg::MapLayer>::SharedPtr submap_esdf_pub_;
+  rclcpp::Publisher<voxgraph_msgs::msg::MapSurface>::SharedPtr submap_surface_pointcloud_pub_;
+  rclcpp::Publisher<cblox_msgs::msg::MapPoseUpdates>::SharedPtr submap_poses_pub_;
 
   static constexpr bool fake_6dof_transforms_ = true;
 
@@ -70,5 +72,3 @@ class SubmapServer {
   }
 };
 }  // namespace voxgraph
-
-#endif  // VOXGRAPH_TOOLS_DATA_SERVERS_SUBMAP_SERVER_H_
